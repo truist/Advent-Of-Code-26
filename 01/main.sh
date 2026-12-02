@@ -17,7 +17,7 @@ trap '_failed $LINENO' ERR
 
 input=$1
 
-cat "$input" | sort | uniq -c | sort -nr | head -3 | awk '
+cat "$input" | sort | uniq -c | sort -n | head -3 | awk '
 	BEGIN	{ total=1 }
 			{ total *= $2 }
 	END		{ print total }

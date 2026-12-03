@@ -1,20 +1,21 @@
-#!/usr/bin/env awk -f
+#!/usr/bin/awk -f
 
 BEGIN {
-    waypoints = "roygbv"
+	waypoints = "roygbv"
 }
 
 {
-    print $0
+	print $0
 
-    total_distance = 0
+	total_distance = 0
 	rearranged = ""
-    last_index = 1
+	last_index = 1
 
 	# everything is 1-based, not 0-based
-    for (i = 1; i <= length($0); i++) {
-		instructions[substr($0, i, 1)] += 1
-    }
+	delete instructions
+	for (i = 1; i <= length($0); i++) {
+		instructions[substr($0, i, 1)]++
+	}
 
 	while (1) {
 		max_distance = 0
@@ -37,10 +38,10 @@ BEGIN {
 			last_index = index(waypoints, max_instruction)
 			rearranged = rearranged max_instruction
 		} else {
-			break
-		}
+		break
 	}
+}
 
-	print rearranged
-    print total_distance
+print rearranged
+print total_distance
 }

@@ -8,6 +8,8 @@ if [[ $# -ne 1 ]]; then
 	exit 1
 fi
 
+input=$1
+
 _failed() {
 	echo "$0 - Script failed at line $1"
 }
@@ -15,6 +17,6 @@ _failed() {
 # Trap the ERR
 trap '_failed $LINENO' ERR
 
-input=$1
+# set -x
 
 

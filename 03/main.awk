@@ -21,9 +21,16 @@ END {
 	for (row = 1; row <= cols; row++) {
 		for (col = 1; col <= cols; col++) {
 			if (is_tree(row, col)) {
-				for (offset = 1; offset <= cols - col; offset++) {
-					if (is_tree(row, col + offset) && is_tree(row + offset, col) && is_tree(row + offset, col + offset)) {
-						squares++
+				# print "found tree at " row col
+				for (offset = 1; offset < cols; offset++) {
+					for (rotation = 0; rotation < offset; rotation++) {
+						# print "considering offset " offset " rotation " rotation
+						if (is_tree(row + rotation, col + offset - rotation) \
+							   && is_tree(row + offset - rotation, col - rotation) \
+							   && is_tree(row + offset, col + offset - rotation - rotation)) {
+							squares++
+							# print "found a square"
+						}
 					}
 				}
 			}

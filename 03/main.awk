@@ -6,12 +6,14 @@
 	}
 
 	for (i = 1; i <= length($0); i++) {
-		grid[NR, i] = substr($0, i, 1)
+		if (substr($0, i, 1) == "#") {
+			trees[NR, i] = 1
+		}
 	}
 }
 
 function is_tree(r, c) {
-	return grid[r, c] == "#"
+	return (r, c) in trees
 }
 
 END {
@@ -22,7 +24,7 @@ END {
 		for (col = 1; col <= cols; col++) {
 			if (is_tree(row, col)) {
 				# print "found tree at " row col
-				for (offset = 1; offset < cols; offset++) {
+				for (offset = 1; offset <= NR - row; offset++) {
 					for (rotation = 0; rotation < offset; rotation++) {
 						# print "considering offset " offset " rotation " rotation
 						if (is_tree(row + rotation, col + offset - rotation) \

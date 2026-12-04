@@ -13,4 +13,4 @@ cp template/* "$day/"
 
 cd "$day"
 
-vim main.sh ./*
+vim main.* ./*

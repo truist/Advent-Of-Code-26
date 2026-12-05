@@ -2,40 +2,48 @@
 
 1 == NR {
 	split($0, buttons, " ")
-	buttons[0] = "[*1]" # no-op
 }
 
 END {
-	for (i = 1; i <= length(buttons) - 1; i++) {
-		results[calculate_result(i, 0, 0)] += 1
-		for (j = 1; j <= length(buttons) - 1; j++) {
-			results[calculate_result(i, j, 0)] += 1
-			for (k = 1; k <= length(buttons) - 1; k++) {
-				results[calculate_result(i, j, k)] += 1
-			}
-		}
-	}
+	iterate(0, 0)
 
 	for (key in results) {
-		print key ": " results[key]
+		# print key ": " results[key]
 		total += key
 	}
 	print total
 }
 
-function calculate_result(i, j, k) {
-	return perform_button(buttons[k], perform_button(buttons[j], perform_button(buttons[i], 0)))
+function iterate(initial_val, depth,     i, new_val) {
+	if (initial_val in results) {
+		return
+	}
+	results[initial_val] += 1
+
+	for (i = 1; i <= length(buttons); i++) {
+		new_val = perform_button(buttons[i], initial_val)
+		# print "depth " depth ": " initial_val " " buttons[i] " " new_val
+		iterate(new_val, depth + 1)
+	}
 }
 
 function perform_button(b, val) {
 	if (b ~ /^\[[[:digit:]]\]$/) { # N
+		if (4 == length(val)) {
+			return val
+		}
 		digit = substr(b, 2, 1)
 		if (0 == val)
 			return digit
 		else
 			return val digit
 	} else if (b ~ /^\[\*[[:digit:]]\]$/) { # *N
-		return val * substr(b, 3, 1)
+		result = val * substr(b, 3, 1)
+		if (length(result) > 4) {
+			return val
+		} else {
+			return result
+		}
 	} else if (b ~ /^\[\/[[:digit:]]\]$/) { # /N
 		return int(val / substr(b, 3, 1))
 	} else if (b ~ /^\[[[:digit:]]->[[:digit:]]\]$/) { # N->M
@@ -44,7 +52,12 @@ function perform_button(b, val) {
 		gsub(left, right, val)
 		return val
 	} else if ("[oct]" == b) {
-		return sprintf("%o", val)
+		result = sprintf("%o", val)
+		if (length(result) > 4) {
+			return val
+		} else {
+			return result
+		}
 	} else if ("[bksp]" == b) {
 		if (1 == length(val)) {
 			return 0
@@ -52,7 +65,7 @@ function perform_button(b, val) {
 			return substr(val, 1, length(val) - 1)
 		}
 	} else {
-		print "error: shouldn't get here: " b
+		print "error: shouldn't get here: " b ", " val
 		exit 1
 	}
 }

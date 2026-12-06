@@ -40,6 +40,7 @@ END {
 	adjacent_corner = (distances[primary_corner,corners[2]] <= distances[primary_corner,corners[3]] ? corners[2] : corners[3])
 	# print "adjacent corner: " adjacent_corner
 
+	# technically "number of intervals" not "number of lights"
 	grid_width = distances[primary_corner,adjacent_corner]
 	# print "grid width: " grid_width
 
@@ -65,18 +66,19 @@ END {
 					# print "cell: " cell
 					# print "knowns: " knowns_x[cell] "," knowns_y[cell]
 
-					temp_x[cell] = transform_x(cell, swap, x_mod, y_mod)
-					temp_y[cell] = transform_y(cell, swap, x_mod, y_mod)
-					# print "temps: " temp_x[cell] "," temp_y[cell]
+					temp_x = transform_x(cell, swap, x_mod, y_mod)
+					temp_y = transform_y(cell, swap, x_mod, y_mod)
+					# print "temps: " temp_x "," temp_y
 
 					# assume the knowns are bigger than the temps - maybe that's not safe?
-					translate_x = (translate_x > 0 ? translate_x : knowns_x[cell] - temp_x[cell])
-					translate_y = (translate_y > 0 ? translate_y : knowns_y[cell] - temp_y[cell])
+					translate_x = (translate_x > 0 ? translate_x : knowns_x[cell] - temp_x)
+					translate_y = (translate_y > 0 ? translate_y : knowns_y[cell] - temp_y)
 					# print "translations: " translate_x "," translate_y
 
-					if (temp_x[cell] + translate_x != knowns_x[cell] || temp_y[cell] + translate_y != knowns_y[cell]) {
+					if (temp_x + translate_x != knowns_x[cell] || temp_y + translate_y != knowns_y[cell]) {
 						# print "failed"
 						success = 0
+						break
 					}
 				}
 
@@ -87,6 +89,9 @@ END {
 			}
 		}
 	}
+
+	print "failed"
+	exit 1
 }
 
 function transform_x(cell, swap, x_mod, y_mod) {
@@ -102,10 +107,9 @@ function calc_base_coords(cell) {
 	base_y[cell] = distances[primary_corner,cell] - base_x[cell]
 }
 
-function measure_distances(corner) {
+function measure_distances(corner,        queue_head, queue_tail, queue, current, neighbor_index, neighbor) {
 	queue_head = 1
 	queue_tail = 1
-	delete queue
 	queue[queue_tail++] = corner
 
 	distances[corner,corner] = 0

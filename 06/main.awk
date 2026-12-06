@@ -4,6 +4,18 @@ BEGIN {
     FS = "-"
 }
 
+/^known/ {
+	knowns[++known_count] = $2
+	knowns_y[$2] = $3
+	knowns_x[$2] = $4
+	next
+}
+
+/^unknown/ {
+	unknown = $2
+	next
+}
+
 {
 	spec_count = split($2, neighbor_list, ",")
 	for (spec_index = 1; spec_index <= spec_count; spec_index++) {
@@ -15,30 +27,79 @@ BEGIN {
 }
 
 END {
-	# print_array(neighbors)
-	# print_array(neighbor_counts)
 	for (light in neighbor_counts) {
 		if (2 == neighbor_counts[light]) {
 			corners[++corner_count] = light
 		}
 	}
-	# print_array(corners)
 
-	for (corner_index in corners) {
-		measure_distances(corners[corner_index])
+	primary_corner = corners[1]
+	# print "primary corner: " primary_corner
+
+	measure_distances(primary_corner)
+	adjacent_corner = (distances[primary_corner,corners[2]] <= distances[primary_corner,corners[3]] ? corners[2] : corners[3])
+	# print "adjacent corner: " adjacent_corner
+
+	grid_width = distances[primary_corner,adjacent_corner]
+	# print "grid width: " grid_width
+
+	measure_distances(adjacent_corner)
+
+	for (known in knowns) {
+		calc_base_coords(known)
 	}
-	# print_array(distances)
+	calc_base_coords(unknown)
+	# print "x coords:"
+	# print_array(base_x)
+	# print "y coords:"
+	# print_array(base_y)
 
-	for (light in neighbor_counts) {
-		if (neighbor_counts[light] > 3) {
-			if (distances[corners[1],light] == distances[corners[2],light] \
-				   && distances[corners[2],light] == distances[corners[3],light] \
-				   && distances[corners[3],light] == distances[corners[4],light]) {
-				print "center: " light
-				exit 0
+	for (x_mod = -1; x_mod <= 1; x_mod += 2) {
+		for (y_mod = -1; y_mod <= 1; y_mod += 2) {
+			for (swap = 0; swap <= 1; swap++) {
+				success = 1
+				translate_x = 0
+				translate_y = 0
+
+				for (cell in knowns) {
+					# print "cell: " cell
+					# print "knowns: " knowns_x[cell] "," knowns_y[cell]
+
+					temp_x[cell] = transform_x(cell, swap, x_mod, y_mod)
+					temp_y[cell] = transform_y(cell, swap, x_mod, y_mod)
+					# print "temps: " temp_x[cell] "," temp_y[cell]
+
+					# assume the knowns are bigger than the temps - maybe that's not safe?
+					translate_x = (translate_x > 0 ? translate_x : knowns_x[cell] - temp_x[cell])
+					translate_y = (translate_y > 0 ? translate_y : knowns_y[cell] - temp_y[cell])
+					# print "translations: " translate_x "," translate_y
+
+					if (temp_x[cell] + translate_x != knowns_x[cell] || temp_y[cell] + translate_y != knowns_y[cell]) {
+						# print "failed"
+						success = 0
+					}
+				}
+
+				if (success) {
+					print transform_y(unknown, swap, x_mod, y_mod) + translate_y "," transform_x(unknown, swap, x_mod, y_mod) + translate_x
+					exit 0
+				}
 			}
 		}
 	}
+}
+
+function transform_x(cell, swap, x_mod, y_mod) {
+	return (swap ? base_y[cell] * y_mod : base_x[cell] * x_mod)
+}
+function transform_y(cell, swap, x_mod, y_mod) {
+	return (swap ? base_x[cell] * x_mod : base_y[cell] * y_mod)
+}
+
+# calculation per ChatGPT
+function calc_base_coords(cell) {
+	base_x[cell] = (grid_width + distances[primary_corner,cell] - distances[adjacent_corner,cell]) / 2
+	base_y[cell] = distances[primary_corner,cell] - base_x[cell]
 }
 
 function measure_distances(corner) {

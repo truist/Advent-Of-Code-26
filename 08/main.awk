@@ -3,7 +3,6 @@
 /Seed:/ { seed = $2 }
 
 /start:/ { start = $3 + 100000000000000 }
-# /start:/ { start = $3 }
 
 /length:/ { len = $3 }
 

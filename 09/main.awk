@@ -27,48 +27,48 @@ BEGIN {
 }
 
 END {
-	print_grid(grid)
+	print_grid()
 
 	deduce_grid()
-	print_grid(grid)
+	print_grid()
 
 	get_obstruction_count()
-	if (!solve_grid(grid, 1, 1)) {
+	if (!solve_grid(1, 1)) {
 		print "we failed to solve the grid!"
 		exit 1
 	}
-	print_grid(grid)
+	print_grid()
 
 	print ""
-	print "total print time: " calc_print_time(grid)
+	print "total print time: " calc_print_time()
 }
 
 function get_obstruction_count() {
 	for (r = 1; r <= NR; r++) {
 		for (c = 1; c <= NF; c++) {
-			if ("#" == get(grid, r, c)) {
+			if ("#" == get(r, c)) {
 				obstruction_count++
 			}
 		}
 	}
 }
 
-function solve_grid(clone_grid, initial_r, initial_c,        r, c) {
+function solve_grid(initial_r, initial_c,        r, c) {
 	# print "solve_grid " initial_r "," initial_c
 
 	for (r = initial_r; r <= NR; r++) {
 		for (c = initial_c; c <= NF; c++) {
-			if (!solve(clone_grid, r, c)) {
+			if (!solve(r, c)) {
 				return 0
 			} else {
-				loop_length = check_loop(clone_grid, r, c)
+				loop_length = check_loop(r, c)
 				if (0 == loop_length || loop_length ~ /,/) {
 					continue
 				} else if (0 == (NR * NF) - loop_length - obstruction_count) {
-					print "a single complete loop!"
+					# print "a single complete loop!"
 					return 1
 				} else { # we have a loop, but it's not the whole grid
-					print "small loop starting at " r "," c
+					# print "small loop starting at " r "," c
 					return 0
 				}
 			}
@@ -78,81 +78,67 @@ function solve_grid(clone_grid, initial_r, initial_c,        r, c) {
 
 	print "we ran off the end of the grid!"
 	exit 1
-
-	# # print "finished solve_grid with initial_r " initial_r
-	# # print_grid(clone_grid)
-	# if (check_single_loop(clone_grid)) {
-	# 	# print "it was a single loop"
-	# 	return 1
-	# } else {
-	# 	# print "it wasn't a single loop"
-	# 	return 0
-	# }
 }
 
-function solve(clone_grid, row, col,        N, E, S, W, blocked_N, blocked_W, blocked_E, blocked_S) {
-	if ("." != get(clone_grid, row, col)) {
+function solve(row, col,        N, E, S, W, blocked_N, blocked_W, blocked_E, blocked_S) {
+	if ("." != get(row, col)) {
 		return 1
 	}
 
-	N = get(clone_grid, row - 1, col)
-	E = get(clone_grid, row, col + 1)
-	S = get(clone_grid, row + 1, col)
-	W = get(clone_grid, row, col - 1)
+	N = get(row - 1, col)
+	E = get(row, col + 1)
+	S = get(row + 1, col)
+	W = get(row, col - 1)
 
 	blocked_N = (1 == row || ("." != N && !(N in connects_S)))
 	blocked_W = (1 == col || ("." != W && !(W in connects_E)))
 	blocked_E = (NF == col || ("." != E && !(E in connects_W)))
 	blocked_S = (NR == row || ("." != S && !(S in connects_N)))
 
-	if (!blocked_E && !blocked_S && !(W in connects_E) && !(N in connects_S) && test_solve(clone_grid, row, col, "F")) {
+	if (!blocked_E && !blocked_S && !(W in connects_E) && !(N in connects_S) && test_solve(row, col, "F")) {
 		return 1
 	}
-	if (!blocked_W && !blocked_S && !(E in connects_W) && !(N in connects_S) && test_solve(clone_grid, row, col, "7")) {
+	if (!blocked_W && !blocked_S && !(E in connects_W) && !(N in connects_S) && test_solve(row, col, "7")) {
 		return 1
 	}
-	if (!blocked_E && !blocked_N && !(W in connects_E) && !(S in connects_N) && test_solve(clone_grid, row, col, "L")) {
+	if (!blocked_E && !blocked_N && !(W in connects_E) && !(S in connects_N) && test_solve(row, col, "L")) {
 		return 1
 	}
-	if (!blocked_W && !blocked_N && !(E in connects_W) && !(S in connects_N) && test_solve(clone_grid, row, col, "J")) {
+	if (!blocked_W && !blocked_N && !(E in connects_W) && !(S in connects_N) && test_solve(row, col, "J")) {
 		return 1
 	}
-	if (!blocked_W && !blocked_E && !(N in connects_S) && !(S in connects_N) && test_solve(clone_grid, row, col, "-")) {
+	if (!blocked_W && !blocked_E && !(N in connects_S) && !(S in connects_N) && test_solve(row, col, "-")) {
 		return 1
 	}
-	if (!blocked_N && !blocked_S && !(E in connects_W) && !(W in connects_E) && test_solve(clone_grid, row, col, "|")) {
+	if (!blocked_N && !blocked_S && !(E in connects_W) && !(W in connects_E) && test_solve(row, col, "|")) {
 		return 1
 	}
 	# print "no fit at " row "," col
 	return 0
 }
 
-function test_solve(clone_grid, row, col, val,        new_clone_grid, result) {
-	test_count++
-	if (0 == test_count % 10) {
-		print test_count
-		print "testing " row "," col " as " val
-	}
+function test_solve(row, col, val,        result) {
+	# test_count++
+	# if (0 == test_count % 10) {
+	# 	print test_count
+	# 	print "testing " row "," col " as " val
+	# }
 
-	# copy_grid(clone_grid, new_clone_grid)
-	# new_clone_grid[row,col] = val
-	clone_grid[row,col] = val
+	grid[row,col] = val
 
-	result = solve_grid(clone_grid, row, col)
+	result = solve_grid(row, col)
 
 	if (!result) {
 		# print "failed " row "," col " as " val
-		clone_grid[row,col] = "."
-	} else {
-		# replace_grid(clone_grid, new_clone_grid)
+		grid[row,col] = "."
 	}
 	return result
 }
 
-function check_loop(clone_grid, r, c,    came_from,        start_r, start_c, trace_count, trace) {
+function check_loop(r, c,    came_from,        start_r, start_c, trace_count, trace) {
 	if (r < 1 || c < 1 || r > NR || c > NF) { return 0 }
 
-	trace = get(clone_grid, r, c)
+	trace = get(r, c)
 	if ("#" == trace || "." == trace) { return 0 }
 
 	start_r = r
@@ -215,7 +201,7 @@ function check_loop(clone_grid, r, c,    came_from,        start_r, start_c, tra
 			return r "," c # no loop, formatted for deduce()'s convenience
 		} else {
 			print "unrecognized trace: " trace " at " r "," c
-			print_grid(clone_grid)
+			print_grid()
 			exit 1
 		}
 
@@ -223,7 +209,7 @@ function check_loop(clone_grid, r, c,    came_from,        start_r, start_c, tra
 			return trace_count
 		}
 
-		trace = get(clone_grid, r, c)
+		trace = get(r, c)
 	}
 }
 
@@ -240,25 +226,19 @@ function deduce_grid(        deduce_count, r, c) {
 }
 
 function deduce(row, col,        N, E, S, W, blocked_N, blocked_W, blocked_E, blocked_S, N_path_end, E_path_end, S_path_end, W_path_end, N_coord_string, E_coord_string, S_coord_string, W_coord_string) {
-	if ("." != get(grid, row, col)) {
+	if ("." != get(row, col)) {
 		return 0
 	}
 
-	N = get(grid, row - 1, col)
-	E = get(grid, row, col + 1)
-	S = get(grid, row + 1, col)
-	W = get(grid, row, col - 1)
+	N = get(row - 1, col)
+	E = get(row, col + 1)
+	S = get(row + 1, col)
+	W = get(row, col - 1)
 
-	# print_grid(grid)
-	if (N in connects_S) { N_path_end = check_loop(grid, row - 1, col, "S") }
-	if (E in connects_W) { E_path_end = check_loop(grid, row, col + 1, "W") }
-	if (S in connects_N) { S_path_end = check_loop(grid, row + 1, col, "N") }
-	if (W in connects_E) { W_path_end = check_loop(grid, row, col - 1, "E") }
-	# print "for " row "," col ", NESW path ends are:"
-	# print N_path_end
-	# print E_path_end
-	# print S_path_end
-	# print W_path_end
+	if (N in connects_S) { N_path_end = check_loop(row - 1, col, "S") }
+	if (E in connects_W) { E_path_end = check_loop(row, col + 1, "W") }
+	if (S in connects_N) { S_path_end = check_loop(row + 1, col, "N") }
+	if (W in connects_E) { W_path_end = check_loop(row, col - 1, "E") }
 
 	N_coord_string = row - 1 "," col
 	E_coord_string = row "," col + 1
@@ -324,11 +304,11 @@ function deduce(row, col,        N, E, S, W, blocked_N, blocked_W, blocked_E, bl
 	return 0
 }
 
-function calc_print_time(clone_grid,       total_print_time, r, c, trace, print_time) {
+function calc_print_time(       total_print_time, r, c, trace, print_time) {
 	total_print_time = 0
 	for (r = 1; r <= NR; r++) {
 		for (c = 1; c <= NF; c++) {
-			trace = get(clone_grid, r, c)
+			trace = get(r, c)
 			print_time = 0
 			if ("|" == trace) {
 				print_time = 2
@@ -352,32 +332,19 @@ function calc_print_time(clone_grid,       total_print_time, r, c, trace, print_
 	return total_print_time
 }
 
-function get(source_grid, row, col) {
+function get(row, col) {
 	if (row < 1 || col < 1 || row > NR || col > NF) {
 		return ""
 	} else {
-		return source_grid[row,col]
+		return grid[row,col]
 	}
 }
 
-# function copy_grid(source, dest,    key) {
-#     for (key in source) {
-#         dest[key] = source[key]
-#     }
-# }
-# function replace_grid(target, source,        key) {
-#     delete target
-
-#     for (key in source) {
-#         target[key] = source[key]
-#     }
-# }
-
-function print_grid(source_grid,        r, c) {
+function print_grid(        r, c) {
 	print ""
 	for (r = 1; r <= NR; r++) {
 		for (c = 1; c <= NF; c++) {
-			printf("%s", get(source_grid, r, c))
+			printf("%s", get(r, c))
 		}
 		printf("\n")
 	}

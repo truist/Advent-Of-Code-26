@@ -29,49 +29,28 @@ BEGIN {
 END {
 	print_grid()
 
-	solve_count = 1
-	while (solve_count > 0) {
-		solve_count = 0
-		for (r = 1; r <= NR; r++) {
-			for (c = 1; c <= NF; c++) {
-				solve_count += solve(r, c)
-			}
-		}
-	}
+	deduce_grid()
 
 	print ""
 	print_grid()
 
-	total_print_time = 0
-	for (r = 1; r <= NR; r++) {
-		for (c = 1; c <= NF; c++) {
-			trace = get(r, c)
-			print_time = 0
-			if ("|" == trace) {
-				print_time = 2
-			} else if ("-" == trace) {
-				print_time = 3
-			} else if ("F" == trace) {
-				print_time = 5
-			} else if ("7" == trace) {
-				print_time = 7
-			} else if ("L" == trace) {
-				print_time = 11
-			} else if ("J" == trace) {
-				print_time = 13
-			}
+	print ""
+	print "total print time: " calc_print_time()
+}
 
-			if (print_time > 0) {
-				total_print_time += (print_time * (1 + (r - 1) + (c - 1) * 1000))
+function deduce_grid(        deduce_count, r, c) {
+	deduce_count = 1
+	while (deduce_count > 0) {
+		deduce_count = 0
+		for (r = 1; r <= NR; r++) {
+			for (c = 1; c <= NF; c++) {
+				deduce_count += deduce(r, c)
 			}
 		}
 	}
-
-	print ""
-	print "total print time: " total_print_time
 }
 
-function solve(row, col) {
+function deduce(row, col,        N, E, S, W, blocked_N, blocked_W, blocked_E, blocked_S) {
 	if ("." != get(row, col)) {
 		return 0
 	}
@@ -136,6 +115,36 @@ function solve(row, col) {
 		grid[row,col] = "|"
 		return 1
 	}
+
+	return 0
+}
+
+function calc_print_time(       total_print_time, r, c, trace, print_time) {
+	total_print_time = 0
+	for (r = 1; r <= NR; r++) {
+		for (c = 1; c <= NF; c++) {
+			trace = get(r, c)
+			print_time = 0
+			if ("|" == trace) {
+				print_time = 2
+			} else if ("-" == trace) {
+				print_time = 3
+			} else if ("F" == trace) {
+				print_time = 5
+			} else if ("7" == trace) {
+				print_time = 7
+			} else if ("L" == trace) {
+				print_time = 11
+			} else if ("J" == trace) {
+				print_time = 13
+			}
+
+			if (print_time > 0) {
+				total_print_time += (print_time * (1 + (r - 1) + (c - 1) * 1000))
+			}
+		}
+	}
+	return total_print_time
 }
 
 function get(row, col) {
@@ -146,7 +155,7 @@ function get(row, col) {
 	}
 }
 
-function print_grid() {
+function print_grid(        r, c) {
 	for (r = 1; r <= NR; r++) {
 		for (c = 1; c <= NF; c++) {
 			printf("%s", get(r, c))

@@ -69,7 +69,7 @@ END {
 # if all the robots are at the end, return moves
 # add a record to the binary heap, with robot locations and total moves so far
 # bubble based on moves + robot distances from the finish
-function find_shortest_sequence_length(region,        id, next_id, direction, robot, rr, rc, nr, nc, aggregate_distance) {
+function find_shortest_sequence_length(region,        id, next_id, direction, robot, rr, rc, nr, nc, next_distance, max_distance) {
 	heap_size = 0
 	next_id = 1
 	delete heap
@@ -79,10 +79,11 @@ function find_shortest_sequence_length(region,        id, next_id, direction, ro
 	for (robot = 1; robot <= maze_counts[region]; robot++) {
 		rr = maze_starts[region,robot,"r"]
 		rc = maze_starts[region,robot,"c"]
-		aggregate_distance += move_robot(rr, rc, next_id, robot, 0, 0)
+		next_distance = move_robot(rr, rc, next_id, robot, 0, 0)
+		max_distance = (next_distance > max_distance ? next_distance : max_distance)
 	}
 	records[next_id,"moves"] = 0
-	records[next_id,"score"] = 0 + aggregate_distance
+	records[next_id,"score"] = 0 + max_distance
 
 	next_id++
 
@@ -97,21 +98,22 @@ function find_shortest_sequence_length(region,        id, next_id, direction, ro
 
 		for (direction = 1; direction <= 4; direction++) {
 
-			aggregate_distance = 0
+			max_distance = 0
 			for (robot = 1; robot <= maze_counts[region]; robot++) {
 				rr = records[id,robot,"r"]
 				rc = records[id,robot,"c"]
-				aggregate_distance += move_robot(rr, rc, next_id, robot, dr[direction], dc[direction])
+				next_distance = move_robot(rr, rc, next_id, robot, dr[direction], dc[direction])
+				max_distance = (next_distance > max_distance ? next_distance : max_distance)
 			}
 
 			records[next_id,"moves"] = records[id,"moves"] + 1
-			if (0 == aggregate_distance) {
-				print_region_state(region, next_id)
+			if (0 == max_distance) {
+				# print_region_state(region, next_id)
 				print records[next_id,"moves"]
 				return records[next_id,"moves"]
 			} else {
-				records[next_id,"score"] = records[next_id,"moves"] + aggregate_distance
-				# print "direction " direction ", id " next_id " is " records[next_id,"moves"] " moves + " aggregate_distance " distance = " records[next_id,"score"] " score"
+				records[next_id,"score"] = records[next_id,"moves"] + max_distance
+				# print "direction " direction ", id " next_id " is " records[next_id,"moves"] " moves + " max_distance " distance = " records[next_id,"score"] " score"
 			}
 
 			if (is_better(next_id, region)) {
@@ -183,10 +185,10 @@ function bubble_down(element_index,        left_child_index, right_child_index, 
 		right_child_index = left_child_index + 1
 		best_index = element_index
 
-		if (left_child_index <= heap_size && records[left_child_index,"score"] < records[best_index,"score"]) {
+		if (left_child_index <= heap_size && records[heap[left_child_index],"score"] < records[heap[best_index],"score"]) {
 			best_index = left_child_index
 		}
-		if (right_child_index <= heap_size && records[right_child_index,"score"] < records[best_index,"score"]) {
+		if (right_child_index <= heap_size && records[heap[right_child_index],"score"] < records[heap[best_index],"score"]) {
 			best_index = right_child_index
 		}
 

@@ -32,27 +32,19 @@ BEGIN {
 # fully fill each maze with a number indicating the distance from the shelter, on all paths
 #
 # then iterate over all the possible moves (concurrently across all the robots),
-# keeping track of (moves so far + total distance from the shelter)
+# keeping track of (moves so far + max distance from the shelter)
 # for each move, enqueue it in a binary heap
 # dequeue the best element each time, until a solution is found
 #
-# maybe cache all the move states (and just keep the one with the best score) to avoid repeats,
-# but maybe that just saves memory, not time
+# cache all the move states and just put one with better scores onto the heap
 
 END {
-	# print_array(region_starts)
-	# print_array(region_ends)
-	# print_array(region_widths)
-	# print_array(maze_counts)
 	# print_grid()
 
 	# also populates maze_starts, maze_ends
 	populate_grid()
 
 	# print_grid()
-	# print_array(maze_starts)
-	# print_array(maze_ends)
-	# print_array(maze_moves)
 
 	total = 1
 	for (region = 1; region <= region_count; region++) {
@@ -68,6 +60,7 @@ END {
 # for each direction, determine what would happen to each robot
 # if all the robots are at the end, return moves
 # add a record to the binary heap, with robot locations and total moves so far
+# but only if we haven't already seen this state with a better score, before
 # bubble based on moves + robot distances from the finish
 function find_shortest_sequence_length(region,        id, next_id, direction, robot, rr, rc, nr, nc, next_distance, max_distance) {
 	heap_size = 0
@@ -94,7 +87,6 @@ function find_shortest_sequence_length(region,        id, next_id, direction, ro
 		# print_heap()
 		id = dequeue()
 		# print_region_state(region, id)
-		# print_heap_element(id)
 
 		for (direction = 1; direction <= 4; direction++) {
 
@@ -113,7 +105,6 @@ function find_shortest_sequence_length(region,        id, next_id, direction, ro
 				return records[next_id,"moves"]
 			} else {
 				records[next_id,"score"] = records[next_id,"moves"] + max_distance
-				# print "direction " direction ", id " next_id " is " records[next_id,"moves"] " moves + " max_distance " distance = " records[next_id,"score"] " score"
 			}
 
 			if (is_better(next_id, region)) {
@@ -136,14 +127,11 @@ function is_better(next_id, region,        cache_key, robot, current_best, next_
 	if (0 == current_best || next_score < current_best) {
 		best_score[region,cache_key] = next_score
 		return 1
-	} else {
-		# print "not enqueued (" next_score ">" current_best ")"
 	}
 	return 0
 }
 
 function move_robot(rr, rc, next_id, robot, dr, dc) {
-	# print "move: " dr "," dc
 	nr = rr + dr
 	nc = rc + dc
 	if ("#" != grid[nr,nc]) {
@@ -206,7 +194,6 @@ function swap(one, other,        temp) {
 	heap[one] = heap[other]
 	heap[other] = temp
 }
-
 
 function populate_grid() {
 	for (region = 1; region <= region_count; region++) {

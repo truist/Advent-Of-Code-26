@@ -15,6 +15,10 @@ BEGIN {
 	}
 }
 
+/@/ {
+	maze_counts[region_count] = gsub(/@/, "@", s)
+}
+
 /^#+$/ {
 	if (length(region_starts) > length(region_ends)) {
 		region_ends[region_count] = NR
@@ -41,6 +45,132 @@ END {
 	# print_array(region_widths)
 	# print_grid()
 
+	# also populates maze_starts, maze_ends
+	populate_grid()
+
+	print_grid()
+	# print_array(maze_starts)
+	# print_array(maze_ends)
+	# print_array(maze_moves)
+
+	total = 1
+	for (region = 1; region <= region_count; region++) {
+		total *= find_shortest_sequence_length(region)
+	}
+
+	print total
+}
+
+# find the robots' start positions
+# loop
+# iterate over all the directions
+# for each direction, determine what would happen to each robot
+# if all the robots are at the end, return moves
+# add a record to the binary heap, with robot locations and total moves so far
+# bubble based on moves + robot distances from the finish
+function find_shortest_sequence_length(region,        id, next_id, direction, robot, rr, rc, nr, nc, aggregate_distance) {
+	heap_size = 0
+	delete heap
+	heap[++heap_size] = ++next_id
+
+	for (robot = 1; robot <= maze_counts[region]; robot++) {
+		rr = maze_starts[region,robot,"r"]
+		rc = maze_starts[region,robot,"c"]
+		aggregate_distance += move_robot(rr, rc, next_id, robot, 0, 0)
+	}
+	records[next_id,"moves"] = 0
+	records[next_id,"score"] = 0 + aggregate_distance
+
+	while(1) {
+		id = dequeue()
+
+		for (direction = 1; direction <= 4; direction++) {
+			heap[++heap_size] = ++next_id
+
+			aggregate_distance = 0
+			for (robot = 1; robot <= records[id,"count"]; robot++) {
+				rr = records[id,robot,"r"]
+				rc = records[id,robot,"c"]
+				aggregate_distance += move_robot(rr, rc, next_id, robot, dr[direction], dc[direction])
+			}
+
+			records[next_id,"moves"] = records[id,"moves"] + 1
+			if (0 == aggregate_distance) {
+				return records[next_id,"moves"]
+			} else {
+				records[next_id,"score"] = records[next_id,"moves"] + aggregate_distance
+			}
+
+			bubble_up()
+		}
+	}
+}
+
+function move_robot(rr, rc, next_id, robot, dr, dc) {
+	nr = rr + dr
+	nc = rc + dc
+	if ("#" != grid[nr,nc]) {
+		rr = nr
+		rc = nc
+	}
+
+	records[next_id,robot,"r"] = rr
+	records[next_id,robot,"c"] = rc
+
+	return grid[rr,rc]
+}
+
+function bubble_up(id,        parent, temp) {
+	while (id > 1) {
+		parent = int(id / 2)
+		if (records[parent,"score"] <= records[id,"score"]) {
+			break
+		}
+
+		swap(id, parent)
+		id = parent
+	}
+}
+
+function dequeue(        id) {
+	id = heap[1]
+
+	heap[1] = heap[heap_size]
+	delete heap[heap_size--]
+
+    bubble_down(1)
+
+	return id
+}
+function bubble_down(id,        left, right, best) {
+	while(1) {
+		left = id * 2
+		right = left + 1
+		best = id
+
+		if (left <= heap_size && records[left,"score"] < records[best,"score"]) {
+			best = left
+		}
+		if (right <= heap_size && records[right,"score"] < records[best,"score"]) {
+			best = right
+		}
+
+		if (best == id) {
+			return
+		}
+
+		swap(id, best)
+		id = best
+	}
+}
+function swap(one, other,        temp) {
+	temp = heap[one];
+	heap[one] = heap[other]
+	heap[other] = temp
+}
+
+
+function populate_grid() {
 	for (region = 1; region <= region_count; region++) {
 
 		# the starts are always in this row
@@ -64,17 +194,12 @@ END {
 		}
 
 		for (maze = 1; maze <= maze_count; maze++) {
-			maze_moves[region,maze] += populate_grid(maze_ends[region,maze,"r"], maze_ends[region,maze,"c"])
+			populate_maze(maze_ends[region,maze,"r"], maze_ends[region,maze,"c"])
 		}
 	}
-
-	print_grid()
-	# print_array(maze_starts)
-	# print_array(maze_ends)
-	# print_array(maze_moves)
 }
 
-function populate_grid(r, c,        moves, path_length, direction, nr, nc) {
+function populate_maze(r, c,        moves, direction, nr, nc) {
 	head = 1
 	tail = 1
 	enqueue(r, c, 0)
@@ -88,16 +213,11 @@ function populate_grid(r, c,        moves, path_length, direction, nr, nc) {
 			nr = r + dr[direction]
 			nc = c + dc[direction]
 
-			if ("@" == grid[nr,nc]) {
-				path_length = moves + 1
-				enqueue(nr, nc, moves + 1)
-			} else if ("." == grid[nr,nc]) {
+			if ("@" == grid[nr,nc] || "." == grid[nr,nc]) {
 				enqueue(nr, nc, moves + 1)
 			}
 		}
 	}
-
-	return path_length
 }
 
 function enqueue(r, c, moves) {

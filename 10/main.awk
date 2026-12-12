@@ -9,16 +9,6 @@ BEGIN {
 	dr[4] =  0; dc[4] =  1
 }
 
-/#/ {
-	for (c = 1; c <= NF; c++) {
-		grid[NR,c] = $c
-	}
-}
-
-/@/ {
-	maze_counts[region_count] = gsub(/@/, "@", s)
-}
-
 /^#+$/ {
 	if (length(region_starts) > length(region_ends)) {
 		region_ends[region_count] = NR
@@ -26,6 +16,16 @@ BEGIN {
 		region_starts[++region_count] = NR
 		region_widths[region_count] = NF
 		max_width = (NF > max_width ? NF : max_width)
+	}
+}
+
+/@/ {
+	maze_counts[region_count] = gsub(/@/, "@", $0)
+}
+
+/#/ {
+	for (c = 1; c <= NF; c++) {
+		grid[NR,c] = $c
 	}
 }
 
@@ -43,12 +43,13 @@ END {
 	# print_array(region_starts)
 	# print_array(region_ends)
 	# print_array(region_widths)
+	# print_array(maze_counts)
 	# print_grid()
 
 	# also populates maze_starts, maze_ends
 	populate_grid()
 
-	print_grid()
+	# print_grid()
 	# print_array(maze_starts)
 	# print_array(maze_ends)
 	# print_array(maze_moves)
@@ -70,8 +71,10 @@ END {
 # bubble based on moves + robot distances from the finish
 function find_shortest_sequence_length(region,        id, next_id, direction, robot, rr, rc, nr, nc, aggregate_distance) {
 	heap_size = 0
+	next_id = 1
 	delete heap
-	heap[++heap_size] = ++next_id
+	delete records
+	heap[++heap_size] = next_id
 
 	for (robot = 1; robot <= maze_counts[region]; robot++) {
 		rr = maze_starts[region,robot,"r"]
@@ -81,14 +84,21 @@ function find_shortest_sequence_length(region,        id, next_id, direction, ro
 	records[next_id,"moves"] = 0
 	records[next_id,"score"] = 0 + aggregate_distance
 
+	next_id++
+
+	# print_array(heap)
+	# print_array(records)
+
 	while(1) {
+		# print_heap()
 		id = dequeue()
+		# print_region_state(region, id)
+		# print_heap_element(id)
 
 		for (direction = 1; direction <= 4; direction++) {
-			heap[++heap_size] = ++next_id
 
 			aggregate_distance = 0
-			for (robot = 1; robot <= records[id,"count"]; robot++) {
+			for (robot = 1; robot <= maze_counts[region]; robot++) {
 				rr = records[id,robot,"r"]
 				rc = records[id,robot,"c"]
 				aggregate_distance += move_robot(rr, rc, next_id, robot, dr[direction], dc[direction])
@@ -96,17 +106,42 @@ function find_shortest_sequence_length(region,        id, next_id, direction, ro
 
 			records[next_id,"moves"] = records[id,"moves"] + 1
 			if (0 == aggregate_distance) {
+				print_region_state(region, next_id)
+				print records[next_id,"moves"]
 				return records[next_id,"moves"]
 			} else {
 				records[next_id,"score"] = records[next_id,"moves"] + aggregate_distance
+				# print "direction " direction ", id " next_id " is " records[next_id,"moves"] " moves + " aggregate_distance " distance = " records[next_id,"score"] " score"
 			}
 
-			bubble_up()
+			if (is_better(next_id, region)) {
+				heap[++heap_size] = next_id++
+				bubble_up()
+			}
 		}
 	}
 }
 
+function is_better(next_id, region,        cache_key, robot, current_best, next_score) {
+	cache_key = "region: " region
+	for (robot = 1; robot <= maze_counts[region]; robot++) {
+		cache_key = cache_key " r" robot "r: " records[next_id,robot,"r"]
+		cache_key = cache_key " r" robot "c: " records[next_id,robot,"c"]
+	}
+
+	current_best = best_score[region,cache_key]
+	next_score = records[next_id,"score"]
+	if (0 == current_best || next_score < current_best) {
+		best_score[region,cache_key] = next_score
+		return 1
+	} else {
+		# print "not enqueued (" next_score ">" current_best ")"
+	}
+	return 0
+}
+
 function move_robot(rr, rc, next_id, robot, dr, dc) {
+	# print "move: " dr "," dc
 	nr = rr + dr
 	nc = rc + dc
 	if ("#" != grid[nr,nc]) {
@@ -120,19 +155,19 @@ function move_robot(rr, rc, next_id, robot, dr, dc) {
 	return grid[rr,rc]
 }
 
-function bubble_up(id,        parent, temp) {
-	while (id > 1) {
-		parent = int(id / 2)
-		if (records[parent,"score"] <= records[id,"score"]) {
+function bubble_up(        element_index, parent_index) {
+	element_index = heap_size
+	while (element_index > 1) {
+		parent_index = int(element_index / 2)
+		if (records[heap[parent_index],"score"] <= records[heap[element_index],"score"]) {
 			break
 		}
 
-		swap(id, parent)
-		id = parent
+		swap(element_index, parent_index)
+		element_index = parent_index
 	}
 }
-
-function dequeue(        id) {
+function dequeue(        element_index) {
 	id = heap[1]
 
 	heap[1] = heap[heap_size]
@@ -142,28 +177,29 @@ function dequeue(        id) {
 
 	return id
 }
-function bubble_down(id,        left, right, best) {
+function bubble_down(element_index,        left_child_index, right_child_index, best_index) {
 	while(1) {
-		left = id * 2
-		right = left + 1
-		best = id
+		left_child_index = element_index * 2
+		right_child_index = left_child_index + 1
+		best_index = element_index
 
-		if (left <= heap_size && records[left,"score"] < records[best,"score"]) {
-			best = left
+		if (left_child_index <= heap_size && records[left_child_index,"score"] < records[best_index,"score"]) {
+			best_index = left_child_index
 		}
-		if (right <= heap_size && records[right,"score"] < records[best,"score"]) {
-			best = right
+		if (right_child_index <= heap_size && records[right_child_index,"score"] < records[best_index,"score"]) {
+			best_index = right_child_index
 		}
 
-		if (best == id) {
+		if (best_index == element_index) {
 			return
 		}
 
-		swap(id, best)
-		id = best
+		swap(element_index, best_index)
+		element_index = best_index
 	}
 }
 function swap(one, other,        temp) {
+	# print "swap: " one "," other
 	temp = heap[one];
 	heap[one] = heap[other]
 	heap[other] = temp
@@ -236,6 +272,41 @@ function print_grid(        r, c) {
 		printf("\n")
 	}
 	print ""
+}
+
+function print_region_state(region, id,        r, c, robot, robot_found) {
+	# print id
+	for (r = region_starts[region]; r <= region_ends[region]; r++) {
+		for (c = 1; c <= max_width; c++) {
+			if ((r,c) in grid) {
+				robot_found = 0
+				for (robot = 1; robot <= maze_counts[region]; robot++) {
+					if (r == records[id,robot,"r"] && c == records[id,robot,"c"]) {
+						# printf("%-4s", "@")
+						printf("\033[93m%-4s\033[0m", "@")
+						robot_found = 1
+						break
+					}
+				}
+				if (!robot_found) {
+					printf("%-4s", grid[r,c])
+				}
+			}
+		}
+		printf("\n")
+	}
+	print ""
+}
+
+function print_heap(        id) {
+	for (element_index in heap) {
+		id = heap[element_index]
+		print element_index " -> " id ": " records[id,"score"] " (parent: " int(element_index / 2) ")"
+	}
+}
+
+function print_heap_element(id) {
+	print id ": " records[id,"score"]
 }
 
 function print_array(a,        key) {

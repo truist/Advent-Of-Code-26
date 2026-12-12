@@ -33,8 +33,8 @@ BEGIN {
 #
 # then iterate over all the possible moves (concurrently across all the robots),
 # keeping track of (moves so far + max distance from the shelter)
-# for each move, enqueue it in a binary heap
-# dequeue the best element each time, until a solution is found
+# for each move, add it ("enheap" it) to a binary heap
+# "deheap" the best element each time, until a solution is found
 #
 # cache all the move states and just put one with better scores onto the heap
 
@@ -85,7 +85,7 @@ function find_shortest_sequence_length(region,        id, next_id, direction, ro
 
 	while(1) {
 		# print_heap()
-		id = dequeue()
+		id = deheap()
 		# print_region_state(region, id)
 
 		for (direction = 1; direction <= 4; direction++) {
@@ -131,7 +131,7 @@ function is_better(next_id, region,        cache_key, robot, current_best, next_
 	return 0
 }
 
-function move_robot(rr, rc, next_id, robot, dr, dc) {
+function move_robot(rr, rc, next_id, robot, dr, dc,        nr, nc) {
 	nr = rr + dr
 	nc = rc + dc
 	if ("#" != grid[nr,nc]) {
@@ -157,7 +157,7 @@ function bubble_up(        element_index, parent_index) {
 		element_index = parent_index
 	}
 }
-function dequeue(        element_index) {
+function deheap(        id) {
 	id = heap[1]
 
 	heap[1] = heap[heap_size]
@@ -195,7 +195,7 @@ function swap(one, other,        temp) {
 	heap[other] = temp
 }
 
-function populate_grid() {
+function populate_grid(        region, row, col, maze_count, maze) {
 	for (region = 1; region <= region_count; region++) {
 
 		# the starts are always in this row
@@ -287,7 +287,7 @@ function print_region_state(region, id,        r, c, robot, robot_found) {
 	print ""
 }
 
-function print_heap(        id) {
+function print_heap(        id, element_index) {
 	for (element_index in heap) {
 		id = heap[element_index]
 		print element_index " -> " id ": " records[id,"score"] " (parent: " int(element_index / 2) ")"

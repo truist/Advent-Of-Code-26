@@ -38,9 +38,14 @@ END {
 	middle = int(room_size / 2) + 1
 
 	load_mundane_distances()
-	# load_recursive_distances(8)
 
-	print_expanded_map("T", 3)
+	# it looks like even the recursive maps always exit in the middle of each edge!
+	for (room in rooms) {
+		print_expanded_map(room, 3)
+	}
+
+	load_recursive_distances(8)
+
 
 	# min_dist = 0
 	# for (r = 1; r <= room_size; r++) {
@@ -54,6 +59,7 @@ END {
 }
 
 function print_expanded_map(room, depth) {
+	print room ":"
 	expanded_size = room_size ^ depth
 
 	for (r = 1; r <= expanded_size; r++) {
@@ -62,6 +68,7 @@ function print_expanded_map(room, depth) {
 		}
 		printf("\n")
 	}
+	print ""
 }
 
 # assume rooms of size 5
@@ -89,7 +96,7 @@ function mod_base_1(x, n) {
 	return (x - 1) % n + 1
 }
 
-function find_recursive_distance(room, startrow,        r, c, cf, moves) {
+function find_recursive_distance(room, startrow, startcol, endrow, endcol, depth,        r, c, cf, moves) {
 	# print ""
 	# print "frd for row " startrow
 
@@ -97,7 +104,7 @@ function find_recursive_distance(room, startrow,        r, c, cf, moves) {
 	delete cache
 	head = 1
 	tail = 1
-	enqueue_directional(startrow, 1, "w", 0)
+	enqueue_directional(startrow, startcol, "w", 0)
 
 	while (tail > head) {
 		# print_array(queue)
@@ -219,15 +226,16 @@ function enqueue(r, c, moves) {
 function load_recursive_distances(depth,        room) {
 	for (room in rooms) {
 		print room ":"
+		for (depth = 1; depth <= 8; depth++) {
+			lt[room,depth] = find_recursive_distance(room, middle, 1, 1, middle, depth)
+			lb[room,depth] = find_recursive_distance(room, middle, 1, room_size, middle, depth)
+			lr[room,depth] = find_recursive_distance(room, middle, 1, middle, room_size, depth)
+			tb[room,depth] = find_recursive_distance(room, 1, middle, room_size, middle, depth)
+			tr[room,depth] = find_recursive_distance(room, 1, middle, middle, room_size, depth)
+			br[room,depth] = find_recursive_distance(room, room_size, middle, middle, room_size, depth)
 
-		lt[room] = find_recursive_distance(room, middle, 1, 1, middle)
-		lb[room] = find_recursive_distance(room, middle, 1, room_size, middle)
-		lr[room] = find_recursive_distance(room, middle, 1, middle, room_size)
-		tb[room] = find_recursive_distance(room, 1, middle, room_size, middle)
-		tr[room] = find_recursive_distance(room, 1, middle, middle, room_size)
-		br[room] = find_recursive_distance(room, room_size, middle, middle, room_size)
-
-		print "lt: " lt[room] " lb: " lb[room] " lr: " lr[room] " tb: " tb[room] " tr: " tr[room] " br: " br[room]
+			print "depth: " depth " lt: " lt[room,depth] " lb: " lb[room,depth] " lr: " lr[room,depth] " tb: " tb[room,depth] " tr: " tr[room,depth] " br: " br[room,depth]
+		}
 		print ""
 	}
 }

@@ -58,7 +58,8 @@ END {
 			start_ids[key] = new_start_ids[key]
 		}
 
-		print i ": " length(start_ids)
+		print "instruction " i ": " length(start_ids)
+		print_start_ids()
 	}
 
 	# print_array(start_ids)
@@ -70,6 +71,30 @@ function test_inequality(value, operator, threshold) {
 		return value < threshold
 	} else {
 		return value > threshold
+	}
+}
+
+function print_start_ids(        first_key, min_id, max_id, key, sorted_index, unsorted_index, sorted, i) {
+	first_key = 1
+	for (key in start_ids) {
+		if (first_key) {
+			min_id = key
+			max_id = key
+			first_key = 0
+		}
+		min_id = (key < min_id ? key : min_id)
+		max_id = (key > max_id ? key : max_id)
+	}
+
+	sorted_index = 0
+	for (unsorted_index = min_id; unsorted_index <= max_id; unsorted_index++) {
+		if (unsorted_index in start_ids) {
+			sorted[++sorted_index] = unsorted_index
+		}
+	}
+
+	for (i = 1; i <= sorted_index; i++) {
+		print sorted[i]
 	}
 }
 

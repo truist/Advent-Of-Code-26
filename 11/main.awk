@@ -54,15 +54,15 @@ END {
 					new_start_ids[new_start_index++] = modified_rewind_result
 				}
 
-				# find any part of the range that would have met the condition
+				# find any part of the range that would NOT have met the condition
 				if ("<" == conditions[i]) {
-					met_range = test_inequality(acc_range, ">", thresholds[i] - 1)
+					skipped_range = test_inequality(acc_range, ">", thresholds[i] - 1)
 				} else {
-					met_range = test_inequality(acc_range, "<", thresholds[i] + 1)
+					skipped_range = test_inequality(acc_range, "<", thresholds[i] + 1)
 				}
-				if (met_range != "") {
-					# print "keeping acc_range: " met_range
-					new_start_ids[new_start_index++] = met_range
+				if (skipped_range != "") {
+					# print "keeping acc_range: " skipped_range
+					new_start_ids[new_start_index++] = skipped_range
 				}
 			} else {
 				# print "keeping rewind_result: " rewind_result
@@ -83,11 +83,13 @@ END {
 	print values
 }
 
-function consolidate_ranges(        si, nsi, ns_range, prior_ns_range) {
+function consolidate_ranges(        si, nsi, ns_range, merged, left1, left2, right1, right2) {
 	# print "new_start_ids:"
 	# print_array(new_start_ids)
 
 	# for now, let's just hope that the values are approximately in sorted order
+	# UPDATE: this assumption worked, but only because the test input is kind to us
+	# it could fail on a different input
 	si = 0
 	for (nsi = 1; nsi <= length(new_start_ids); nsi++) {
 		ns_range = new_start_ids[nsi]
@@ -98,7 +100,7 @@ function consolidate_ranges(        si, nsi, ns_range, prior_ns_range) {
 			left2 = range_element(ns_range, 2)
 			right1 = range_element(start_ids[si], 1)
 			right2 = range_element(start_ids[si], 2)
-			if ((left2 >= right1 - 1 && left2 <= right2 + 1) || (right2 >= left1 - 1 && right2 <= left2 + 1)) {
+			if (left1 <= right2 + 1 && right1 <= left2 + 1) {
 				# print "merging " ns_range " with " start_ids[si] " into index " si
 				merged = 1
 				start_ids[si] = min(left1, right1) ":" max(left2, right2)

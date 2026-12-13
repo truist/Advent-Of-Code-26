@@ -37,24 +37,118 @@ END {
 	room_size = NF
 	middle = int(room_size / 2) + 1
 
-	for (room in rooms) {
-		print room ":"
-		print_room(recursives, room)
-		print_room(mundanes, room)
+	load_mundane_distances()
 
-		lt[room] = find_distance(room, middle, 1, 1, middle)
-		lb[room] = find_distance(room, middle, 1, room_size, middle)
-		lr[room] = find_distance(room, middle, 1, middle, room_size)
-		tb[room] = find_distance(room, 1, middle, room_size, middle)
-		tr[room] = find_distance(room, 1, middle, middle, room_size)
-		br[room] = find_distance(room, room_size, middle, middle, room_size)
+	min_dist = 0
+	for (r = 1; r <= room_size; r++) {
+		dist = find_recursive_distance("T", r)
+		if (dist > 0 && (0 == min_dist || dist < min_dist)) {
+			min_dist = dist
+		}
+	}
 
-		print "lt: " lt[room] " lb: " lb[room] " lr: " lr[room] " tb: " tb[room] " tr: " tr[room] " br: " br[room]
-		print ""
+	print min_dist
+}
+
+function find_recursive_distance(room, startrow,        r, c, cf, moves) {
+	# print ""
+	# print "frd for row " startrow
+
+	delete queue
+	delete cache
+	head = 1
+	tail = 1
+	enqueue_directional(startrow, 1, "w", 0)
+
+	while (tail > head) {
+		# print_array(queue)
+		# print_array(cache)
+
+		r = queue[head,"r"]
+		c = queue[head,"c"]
+		cf = queue[head++,"cf"]
+		moves = cache[r,c,cf]
+
+		nested_room = recursives[room,r,c]
+
+		# print "evaluating room " nested_room " at " r "," c " (from " cf "): " moves
+
+		if ("w" == cf) {
+			if (r > 1 && lt[nested_room] > 0) {
+				enqueue_directional(r - 1, c, "s", moves + lt[nested_room] + 1)
+			}
+			if (r < room_size && lb[nested_room] > 0) {
+				enqueue_directional(r + 1, c, "n", moves + lb[nested_room] + 1)
+			}
+			if (lr[nested_room] > 0) {
+				if (room_size == c) {
+					# print "found an answer: " moves + lr[nested_room]
+					return moves + lr[nested_room]
+				}
+				enqueue_directional(r, c + 1, "w", moves + lr[nested_room] + 1)
+			}
+		} else if ("n" == cf) {
+			if (tr[nested_room] > 0) {
+				if (room_size == c) {
+					# print "found an answer: " moves + tr[nested_room]
+					return moves + tr[nested_room]
+				}
+				enqueue_directional(r, c + 1, "w", moves + tr[nested_room] + 1)
+			}
+			if (r < room_size && tb[nested_room] > 0) {
+				enqueue_directional(r + 1, c, "n", moves + tb[nested_room] + 1)
+			}
+			if (c > 1 && lt[nested_room] > 0) {
+				enqueue_directional(r, c - 1, "e", moves + lt[nested_room] + 1)
+			}
+		} else if ("s" == cf) {
+			if (br[nested_room] > 0) {
+				if (room_size == c) {
+					# print "found an answer: " moves + br[nested_room]
+					return moves + br[nested_room]
+				}
+				enqueue_directional(r, c + 1, "w", moves + br[nested_room] + 1)
+			}
+			if (r > 1 && tb[nested_room] > 0) {
+				enqueue_directional(r - 1, c, "s", moves + tb[nested_room] + 1)
+			}
+			if (c > 1 && lb[nested_room] > 0) {
+				enqueue_directional(r, c - 1, "e", moves + lb[nested_room] + 1)
+			}
+		} else if ("e" == cf) {
+			# print "got an 'e' cf"
+			if (r > 1 && tr[nested_room] > 0) {
+				enqueue_directional(r - 1, c, "s", moves + tr[nested_room] + 1)
+			}
+			if (r < room_size && br[nested_room] > 0) {
+				enqueue_directional(r + 1, c, "n", moves + br[nested_room] + 1)
+			}
+			if (c > 1 && lr[nested_room] > 0) {
+				enqueue_directional(r, c - 1, "e", moves + lr[nested_room] + 1)
+			}
+		} else {
+			print "unrecognized cf: " cf
+			exit 1
+		}
+	}
+
+	return 0
+}
+
+function enqueue_directional(r, c, came_from, moves) {
+	# print "enqueuing " r "," c " from " came_from " with " moves " moves"
+	if (!((r,c,came_from) in cache)) {
+		# print "it wasn't in the cache"
+		cache[r,c,came_from] = moves
+
+		queue[tail,"r"] = r
+		queue[tail,"c"] = c
+		queue[tail,"cf"] = came_from
+		tail++
 	}
 }
 
-function find_distance(room, startrow, startcol, endrow, endcol,        r, c, nr, nc) {
+function find_mundane_distance(room, startrow, startcol, endrow, endcol,        r, c, moves, nr, nc) {
 	delete queue
 	delete cache
 	head = 1
@@ -86,7 +180,24 @@ function enqueue(r, c, moves) {
 
 		queue[tail,"r"] = r
 		queue[tail++,"c"] = c
-		grid[r,c] = moves
+	}
+}
+
+function load_mundane_distances(        room) {
+	for (room in rooms) {
+		# print room ":"
+		# print_room(recursives, room)
+		# print_room(mundanes, room)
+
+		lt[room] = find_mundane_distance(room, middle, 1, 1, middle)
+		lb[room] = find_mundane_distance(room, middle, 1, room_size, middle)
+		lr[room] = find_mundane_distance(room, middle, 1, middle, room_size)
+		tb[room] = find_mundane_distance(room, 1, middle, room_size, middle)
+		tr[room] = find_mundane_distance(room, 1, middle, middle, room_size)
+		br[room] = find_mundane_distance(room, room_size, middle, middle, room_size)
+
+		# print "lt: " lt[room] " lb: " lb[room] " lr: " lr[room] " tb: " tb[room] " tr: " tr[room] " br: " br[room]
+		# print ""
 	}
 }
 
@@ -102,4 +213,11 @@ function print_room(data, room,        r, c) {
 
 function max(a, b) {
 	return (a > b ? a : b)
+}
+
+function print_array(a,        key) {
+	for (key in a) {
+		print key ": " a[key]
+	}
+	print ""
 }

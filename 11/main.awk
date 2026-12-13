@@ -32,11 +32,11 @@ END {
 			acc_range = start_ids[key]
 
 			if ("+" == operations[i]) {
-				rewind_result = range_element(acc_range, 1) - operands[i] "-" range_element(acc_range, 2) - operands[i]
+				rewind_result = range_element(acc_range, 1) - operands[i] ":" range_element(acc_range, 2) - operands[i]
 				print acc_range " - " operands[i] " = " rewind_result
 			} else {
 				# note that we reverse the order
-				rewind_result = operands[i] - range_element(acc_range, 2) "-" operands[i] - range_element(acc_range, 1)
+				rewind_result = operands[i] - range_element(acc_range, 2) ":" operands[i] - range_element(acc_range, 1)
 				print operands[i] " - " acc_range " = " rewind_result
 			}
 
@@ -49,14 +49,20 @@ END {
 
 			if (i in conditions) {
 				modified_rewind_result = test_inequality(rewind_result, conditions[i], thresholds[i])
-				if (modified_rewind_result) {
+				if ("" != modified_rewind_result) {
 					print "inequality worked: " modified_rewind_result
 					new_start_ids[new_start_index++] = modified_rewind_result
 				}
-				if (!test_inequality(acc_range, conditions[i], thresholds[i])) {
-					# does this need to trim acc_range if it is a range?
-					print "keeping acc_range: " acc_range
-					new_start_ids[new_start_index++] = acc_range
+
+				# find any part of the range that would have met the condition
+				if ("<" == conditions[i]) {
+					met_range = test_inequality(acc_range, ">", thresholds[i] - 1)
+				} else {
+					met_range = test_inequality(acc_range, "<", thresholds[i] + 1)
+				}
+				if (met_range != "") {
+					print "keeping acc_range: " met_range
+					new_start_ids[new_start_index++] = met_range
 				}
 			} else {
 				print "keeping rewind_result: " rewind_result
@@ -77,14 +83,14 @@ END {
 	print values
 }
 
-function merge_ranges(left, right) {
-	left1 = range_element(left, 1)
-	left2 = range_element(left, 2)
-	right1 = range_element(right, 1)
-	right2 = range_element(right, 2)
+# function merge_ranges(left, right) {
+# 	left1 = range_element(left, 1)
+# 	left2 = range_element(left, 2)
+# 	right1 = range_element(right, 1)
+# 	right2 = range_element(right, 2)
 
-	return min(left1, right1) "-" max(left2, right2)
-}
+# 	return min(left1, right1) ":" max(left2, right2)
+# }
 
 function min(a, b) {
 	return (a < b ? a : b)
@@ -101,54 +107,46 @@ function consolidate_ranges(        si, nsi, ns_range, prior_ns_range) {
 	si = 0
 	for (nsi = 1; nsi <= length(new_start_ids); nsi++) {
 		ns_range = new_start_ids[nsi]
-		if (nsi > 1 && range_element(ns_range, 1) <= range_element(prior_ns_range, 2) + 1) {
-			print "merging " ns_range " with " prior_ns_range " into index " si
-			start_ids[si] = merge_ranges(prior_ns_range, ns_range)
-		} else {
+
+		merged = 0
+		if (nsi > 1) {
+			left1 = range_element(ns_range, 1)
+			left2 = range_element(ns_range, 2)
+			right1 = range_element(start_ids[si], 1)
+			right2 = range_element(start_ids[si], 2)
+			if ((left2 >= right1 - 1 && left2 <= right2 + 1) || (right2 >= left1 - 1 && right2 <= left2 + 1)) {
+			# if (nsi > 1 && ranges_intersect(ns_range, start_ids[si])) {
+				print "merging " ns_range " with " start_ids[si] " into index " si
+				merged = 1
+				start_ids[si] = min(left1, right1) ":" max(left2, right2)
+				# start_ids[si] = merge_ranges(start_ids[si], ns_range)
+			}
+		}
+		if (!merged) {
 			print "adding " ns_range " to index " si + 1
 			start_ids[++si] = ns_range
 		}
-		prior_ns_range = ns_range
 	}
 }
 
-# function consolidate_ranges(        first_key, min_id, max_id, key, sorted_index, unsorted_index, prior_value) {
-	# sorted_index = 0
-	# for (unsorted_index = min_id; unsorted_index <= max_id; unsorted_index++) {
-	# 	if (unsorted_index in new_start_ids) {
-	# 		print unsorted_index " is in new_start_ids"
-	# 		if (prior_value == unsorted_index - 1) {
-	# 			print "new value is prior_value + 1"
-	# 			if (!in_range) {
-	# 				range_start = unsorted_index - 1
-	# 				print "range_start: " range_start
-	# 			}
-	# 			in_range = 1
-	# 		} else {
-	# 			print "new value is disjoint"
-	# 			start_ids[++sorted_index] = unsorted_index
-	# 		}
-
-	# 		prior_value = unsorted_index
-	# 	} else {
-	# 		print unsorted_index " is not in new_start_ids"
-	# 		if (in_range) {
-	# 			print "finishing a range"
-	# 			in_range = 0
-	# 			start_ids[sorted_index] = range_start "-" unsorted_index - 1
-	# 		}
-	# 	}
-	# }
-	# if (in_range) {
-	# 	print "still in a range at the end"
-	# 	start_ids[sorted_index] = range_start "-" unsorted_index - 1
-	# }
-	# print ""
+# function ranges_intersect(left, right) {
+# 	# 50-100, 75-125
+# 	# 25-75, 50-100
+# 	# 25-75, 75-100
+# 	# 25-75, 76-80
+# 	# 75-100, 25-75
+# 	# 76-80, 25-75
+# 	# 10-20, 30-40
+# 	left1 = range_element(left, 1)
+# 	left2 = range_element(left, 2)
+# 	right1 = range_element(right, 1)
+# 	right2 = range_element(right, 2)
+# 	return (left2 >= right1 - 1 && left2 <= right2 + 1) || (right2 >= left1 - 1 && right2 <= left2 + 1)
 # }
 
 function range_element(range, element,      values) {
-	if (range ~ "-") {
-		split(range, values, "-")
+	if (range ~ /:/) {
+		split(range, values, ":")
 		return values[element]
 	} else {
 		return range
@@ -164,7 +162,7 @@ function test_inequality(range, operator, threshold,        min, max, values) {
 		} else if (max < threshold) {
 			return range
 		} else {
-			return min "-" threshold - 1
+			return min ":" threshold - 1
 		}
 	} else {
 		if (max <= threshold) {
@@ -172,7 +170,7 @@ function test_inequality(range, operator, threshold,        min, max, values) {
 		} else if (min > threshold) {
 			return range
 		} else {
-			return threshold + 1 "-" max
+			return threshold + 1 ":" max
 		}
 	}
 }

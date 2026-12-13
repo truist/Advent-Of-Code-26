@@ -38,16 +38,55 @@ END {
 	middle = int(room_size / 2) + 1
 
 	load_mundane_distances()
+	# load_recursive_distances(8)
 
-	min_dist = 0
-	for (r = 1; r <= room_size; r++) {
-		dist = find_recursive_distance("T", r)
-		if (dist > 0 && (0 == min_dist || dist < min_dist)) {
-			min_dist = dist
+	print_expanded_map("T", 3)
+
+	# min_dist = 0
+	# for (r = 1; r <= room_size; r++) {
+	# 	dist = find_recursive_distance("T", r)
+	# 	if (dist > 0 && (0 == min_dist || dist < min_dist)) {
+	# 		min_dist = dist
+	# 	}
+	# }
+
+	# print min_dist
+}
+
+function print_expanded_map(room, depth) {
+	expanded_size = room_size ^ depth
+
+	for (r = 1; r <= expanded_size; r++) {
+		for (c = 1; c <= expanded_size; c++) {
+			printf("%s", expanded_cell(room, depth, r, c))
 		}
+		printf("\n")
 	}
+}
 
-	print min_dist
+# assume rooms of size 5
+# want 125,19 at depth 3
+# pass 3,125,19
+# first recursion should get the room at 5,1
+#   ceil(125 / (room_size ^ (depth - 1) = 25)) = 5
+#   ceil(19 / (room_size ^ (depth - 1) = 25)) = 1
+# ...with a depth of 1 (just subtract)
+# ...with r,c of 25,19
+#	(125 - 1) % (room_size ^ (depth - 1)) + 1 = 5
+#	(19 - 1) % (room_size ^ (depth - 1)) + 1 = 4
+function expanded_cell(start_room, depth, r, c) {
+	if (depth == 1) {
+		return mundanes[start_room,r,c]
+	} else {
+		rd = room_size ^ (depth - 1)
+		return expanded_cell(recursives[start_room,ceil(r/rd),ceil(c/rd)], depth - 1, mod_base_1(r, rd), mod_base_1(c, rd))
+	}
+}
+function ceil(x) {
+    return int(x) + (x > int(x))
+}
+function mod_base_1(x, n) {
+	return (x - 1) % n + 1
 }
 
 function find_recursive_distance(room, startrow,        r, c, cf, moves) {
@@ -71,7 +110,7 @@ function find_recursive_distance(room, startrow,        r, c, cf, moves) {
 
 		nested_room = recursives[room,r,c]
 
-		# print "evaluating room " nested_room " at " r "," c " (from " cf "): " moves
+		print "evaluating room " nested_room " at " r "," c " (from " cf "): " moves
 
 		if ("w" == cf) {
 			if (r > 1 && lt[nested_room] > 0) {
@@ -82,7 +121,6 @@ function find_recursive_distance(room, startrow,        r, c, cf, moves) {
 			}
 			if (lr[nested_room] > 0) {
 				if (room_size == c) {
-					# print "found an answer: " moves + lr[nested_room]
 					return moves + lr[nested_room]
 				}
 				enqueue_directional(r, c + 1, "w", moves + lr[nested_room] + 1)
@@ -90,7 +128,6 @@ function find_recursive_distance(room, startrow,        r, c, cf, moves) {
 		} else if ("n" == cf) {
 			if (tr[nested_room] > 0) {
 				if (room_size == c) {
-					# print "found an answer: " moves + tr[nested_room]
 					return moves + tr[nested_room]
 				}
 				enqueue_directional(r, c + 1, "w", moves + tr[nested_room] + 1)
@@ -104,7 +141,6 @@ function find_recursive_distance(room, startrow,        r, c, cf, moves) {
 		} else if ("s" == cf) {
 			if (br[nested_room] > 0) {
 				if (room_size == c) {
-					# print "found an answer: " moves + br[nested_room]
 					return moves + br[nested_room]
 				}
 				enqueue_directional(r, c + 1, "w", moves + br[nested_room] + 1)
@@ -116,7 +152,6 @@ function find_recursive_distance(room, startrow,        r, c, cf, moves) {
 				enqueue_directional(r, c - 1, "e", moves + lb[nested_room] + 1)
 			}
 		} else if ("e" == cf) {
-			# print "got an 'e' cf"
 			if (r > 1 && tr[nested_room] > 0) {
 				enqueue_directional(r - 1, c, "s", moves + tr[nested_room] + 1)
 			}
@@ -136,9 +171,7 @@ function find_recursive_distance(room, startrow,        r, c, cf, moves) {
 }
 
 function enqueue_directional(r, c, came_from, moves) {
-	# print "enqueuing " r "," c " from " came_from " with " moves " moves"
 	if (!((r,c,came_from) in cache)) {
-		# print "it wasn't in the cache"
 		cache[r,c,came_from] = moves
 
 		queue[tail,"r"] = r
@@ -183,11 +216,27 @@ function enqueue(r, c, moves) {
 	}
 }
 
+function load_recursive_distances(depth,        room) {
+	for (room in rooms) {
+		print room ":"
+
+		lt[room] = find_recursive_distance(room, middle, 1, 1, middle)
+		lb[room] = find_recursive_distance(room, middle, 1, room_size, middle)
+		lr[room] = find_recursive_distance(room, middle, 1, middle, room_size)
+		tb[room] = find_recursive_distance(room, 1, middle, room_size, middle)
+		tr[room] = find_recursive_distance(room, 1, middle, middle, room_size)
+		br[room] = find_recursive_distance(room, room_size, middle, middle, room_size)
+
+		print "lt: " lt[room] " lb: " lb[room] " lr: " lr[room] " tb: " tb[room] " tr: " tr[room] " br: " br[room]
+		print ""
+	}
+}
+
 function load_mundane_distances(        room) {
 	for (room in rooms) {
-		# print room ":"
-		# print_room(recursives, room)
-		# print_room(mundanes, room)
+		print room ":"
+		print_room(recursives, room)
+		print_room(mundanes, room)
 
 		lt[room] = find_mundane_distance(room, middle, 1, 1, middle)
 		lb[room] = find_mundane_distance(room, middle, 1, room_size, middle)
@@ -196,8 +245,8 @@ function load_mundane_distances(        room) {
 		tr[room] = find_mundane_distance(room, 1, middle, middle, room_size)
 		br[room] = find_mundane_distance(room, room_size, middle, middle, room_size)
 
-		# print "lt: " lt[room] " lb: " lb[room] " lr: " lr[room] " tb: " tb[room] " tr: " tr[room] " br: " br[room]
-		# print ""
+		print "lt: " lt[room] " lb: " lb[room] " lr: " lr[room] " tb: " tb[room] " tr: " tr[room] " br: " br[room]
+		print ""
 	}
 }
 

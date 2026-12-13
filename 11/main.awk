@@ -83,13 +83,6 @@ END {
 	print values
 }
 
-function min(a, b) {
-	return (a < b ? a : b)
-}
-function max(a, b) {
-	return (a > b ? a : b)
-}
-
 function consolidate_ranges(        si, nsi, ns_range, prior_ns_range) {
 	# print "new_start_ids:"
 	# print_array(new_start_ids)
@@ -118,15 +111,6 @@ function consolidate_ranges(        si, nsi, ns_range, prior_ns_range) {
 	}
 }
 
-function range_element(range, element,      values) {
-	if (range ~ /:/) {
-		split(range, values, ":")
-		return values[element]
-	} else {
-		return range
-	}
-}
-
 function test_inequality(range, operator, threshold,        min, max, values) {
 	min = range_element(range, 1)
 	max = range_element(range, 2)
@@ -147,6 +131,22 @@ function test_inequality(range, operator, threshold,        min, max, values) {
 			return threshold + 1 ":" max
 		}
 	}
+}
+
+function range_element(range, element,      values) {
+	if (range ~ /:/) {
+		split(range, values, ":")
+		return values[element]
+	} else {
+		return range
+	}
+}
+
+function min(a, b) {
+	return (a < b ? a : b)
+}
+function max(a, b) {
+	return (a > b ? a : b)
 }
 
 function print_array(arr,        key) {
